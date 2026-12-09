@@ -35,7 +35,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         await pg.goto('http://127.0.0.1:5198/', timeout=120000); await pg.wait_for_timeout(1500)
         jobs = [(t, 960, 540, 4.4, f'{A}/tpl/{t}.jpg') for t in ['opening', 'breaking', 'report', 'interview', 'weather', 'sports', 'factcheck', 'adcheck', 'closing', 'free']]
-        jobs += [('opening', 1600, 1000, 4.6, f'{A}/hero.jpg'), ('breaking', 1200, 630, 4.6, f'{A}/og.jpg')]
+        jobs += [('opening', 1440, 1080, 4.6, f'{A}/hero.jpg'), ('breaking', 1200, 630, 4.6, f'{A}/og.jpg')]
         for (t, W, H, tt, out) in jobs:
             d = await pg.evaluate(JS, [t, W, H, tt, '6학년 1반 쿼카 뉴스'])
             open(out, 'wb').write(base64.b64decode(d.split(',', 1)[1])); print(out, os.path.getsize(out))

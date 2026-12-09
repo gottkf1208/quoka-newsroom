@@ -86,7 +86,7 @@ h3 { font-size: 17px; margin: 0 0 8px; }
 .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tile { background: var(--surface); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; border: 0; padding: 0; text-align: left; box-shadow: var(--shadow); color: var(--ink); position: relative; transition: transform .25s ease, box-shadow .25s ease; }
 button.tile:active, .tile.link:active { transform: scale(.985); }
-.tile .img { display: block; aspect-ratio: 16 / 9; background: #0d162d center / cover no-repeat; position: relative; }
+.tile .img { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0d162d center / cover no-repeat; position: relative; }
 .tile .tx { padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .tile .headline { font-size: 24px; line-height: 31px; font-weight: 700; letter-spacing: -.01em; word-break: keep-all; }
 .tiles.three .tile .headline { font-size: 20px; line-height: 27px; }
@@ -243,7 +243,7 @@ details.fx .field input[type=text] { background: var(--surface); min-height: 42p
 @media (max-width: 900px) {
   .hero, .ed, .ev { grid-template-columns: 1fr; }
   .tile.hero { display: flex; flex-direction: column; }
-  .tile.hero .img { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
+  .tile.hero .img { aspect-ratio: 16 / 9; width: 100%; height: auto; min-height: auto; flex: none; background-position: center 40%; }
   .seg { grid-template-columns: 26px 88px minmax(0, 1fr); }
   .seg .acts { grid-column: 1 / -1; justify-content: flex-end; }
   .seg .th { width: 88px; }
