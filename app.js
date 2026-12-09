@@ -1,6 +1,7 @@
 /* 우리 반 뉴스룸 (QUOKA NEWSROOM) — 태블릿에서 학생이 직접 찍고 꾸미는 뉴스 만들기 앱
    흐름: 내 뉴스 → 꼭지 고르기 → 대본 → 촬영(프롬프터) → 꾸미기(효과 겹치기) → 점검표 → 한 편으로 잇기 · 저장 · 공유
-   영상과 작업은 이 기기 안(IndexedDB)에만 두고 어디에도 올리지 않는다. 옮길 때는 작업 파일(.qnews)로 내보내고 불러온다.
+   영상과 작업은 이 기기 안(IndexedDB)에 둔다. 학생이 '우리 반 갤러리에 올리기'를 누른 완성본만 학급 코드로 서버에 올라간다.
+   옮길 때는 작업 파일(.qnews)로 내보내고 불러온다.
    효과 엔진은 engine/ov.js (쿼카 모션랩 OVERLAY와 같은 엔진, 효과 100가지)를 앱 안에 같이 넣어 씀. */
 (() => {
 'use strict';
@@ -189,7 +190,7 @@ async function library() {
     <div class="tiles">
       <article class="tile hero"><span class="img" style="background-image:url(assets/hero.jpg)"></span>
         <div class="tx"><span class="eyebrow red">새 뉴스</span><span class="headline">찍고, 꾸미고,<br>한 편으로.</span>
-          <p>프롬프터를 보며 찍고, 앵커 데스크·속보 자막 같은 뉴스 효과를 얹어 완성해요. 영상은 이 기기 안에만 저장돼요.</p>
+          <p>프롬프터를 보며 찍고, 앵커 데스크·속보 자막 같은 뉴스 효과를 얹어 완성해요. 영상은 이 기기에 저장되고, 갤러리에 올린 완성본만 우리 반이 함께 봐요.</p>
           <ol class="flow">${STEPS.map(([n, t]) => `<li><em>${n}</em>${t}</li>`).join('')}</ol>
           <div class="row" style="margin-top:14px"><button class="btn primary" id="newPj">새 뉴스 만들기</button><button class="btn" id="openFile">작업 파일 불러오기</button><button class="btn ghost" id="install" hidden>앱으로 설치</button></div>
           <p class="say" id="installHint" style="margin-top:6px"></p></div></article>
