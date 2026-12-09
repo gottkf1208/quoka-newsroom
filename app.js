@@ -179,7 +179,7 @@ const totalDur = pj => (pj.segs || []).reduce((a, s) => a + (s.clip ? s.dur || 0
 async function library() {
   await loadList(); if (cur.view !== 'lib') return;
   let usage = '';
-  try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && e.usage) usage = `이 기기에 쓴 공간 ${(e.usage / 1048576).toFixed(0)}MB`; } } catch (e) {}
+  try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && e.usage) usage = `앱과 영상이 이 기기에서 쓰는 공간 ${(e.usage / 1048576).toFixed(0)}MB`; } } catch (e) {}
   view.innerHTML = `<div class="wrap">
     <section class="lib-hero">
       <div><p class="kicker">QUOKA NEWSROOM</p><h1 class="display">우리 반 뉴스룸</h1>
