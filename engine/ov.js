@@ -10545,7 +10545,7 @@ function build() {
     <div class="ov-brand"><i>STUDIO 04 · OVERLAY</i><b>영상 오버레이</b></div>
     <div class="seg" role="group" aria-label="영상 고르기"><button type="button" data-src="sample">견본</button><button type="button" data-src="file">내 영상</button><button type="button" data-src="cam">카메라</button></div>
     <span class="ov-sp"></span>
-    <a class="btn" href="${ROOT}newsroom/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit" title="태블릿에서 학생들이 직접 찍고 꾸미는 뉴스 만들기">학생용 뉴스룸 ↗</a>
+    <a class="btn" href="https://newsroom.dumokquoka.com/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit" title="태블릿에서 학생들이 직접 찍고 꾸미는 뉴스 만들기">학생용 뉴스룸 ↗</a>
     <button class="cta" type="button" data-o="export" id="ovExport">영상으로 저장</button>
   </header>
   <p class="ov-say" id="ovSay" aria-live="polite"></p>
