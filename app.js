@@ -167,10 +167,15 @@ const visionReady = () => vision ? Promise.resolve(vision) : E.loadVision().then
 let cur = { view: 'lib', seg: null, tab: 'script' };
 function go(v, seg, tab) {
   stopAll(); cur = { view: v, seg: seg || null, tab: tab || 'script' };
-  const back = $('goHome'); back.hidden = v === 'lib'; back.textContent = v === 'home' ? '← 내 뉴스' : '← 꼭지 목록';
+  const back = $('goHome'); back.hidden = !['home', 'seg', 'export'].includes(v); back.textContent = v === 'home' ? '← 내 뉴스' : '← 꼭지 목록';
+  document.querySelectorAll('[data-nav]').forEach(b => { const on = b.dataset.nav === v || (b.dataset.nav === 'lib' && ['home', 'seg', 'export'].includes(v)); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   render(); window.scrollTo(0, 0);
 }
-function render() { if (cur.view === 'lib') library(); else if (cur.view === 'home') home(); else if (cur.view === 'seg') segView(); else if (cur.view === 'export') exportView(); }
+function render() {
+  if (cur.view === 'lib') library(); else if (cur.view === 'home') home(); else if (cur.view === 'seg') segView(); else if (cur.view === 'export') exportView();
+  else if (cur.view === 'gallery') galleryView(); else if (cur.view === 'teacher') { view.onclick = null; window.NRTeacher ? window.NRTeacher.render(view) : (view.innerHTML = '<div class="wrap"><p class="lead">선생님 페이지를 불러오지 못했어요.</p></div>'); }
+}
+const tplImg = id => `assets/tpl/${id}.jpg`;
 
 /* ---------- 화면: 내 뉴스 (여러 편) ---------- */
 const STEPS = [['01', '꼭지 고르기', '오프닝·속보·인터뷰·날씨… 뉴스 한 토막씩'], ['02', '대본', '길잡이 질문을 보며 쓰기'], ['03', '촬영', '3·2·1, 대본이 프롬프터로'], ['04', '꾸미기', '이름 자막·속보 띠 같은 효과 얹기'], ['05', '완성', '점검표 확인하고 한 편으로 잇기']];
@@ -181,19 +186,21 @@ async function library() {
   let usage = '';
   try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && e.usage) usage = `앱과 영상이 이 기기에서 쓰는 공간 ${(e.usage / 1048576).toFixed(0)}MB`; } } catch (e) {}
   view.innerHTML = `<div class="wrap">
-    <section class="lib-hero">
-      <div><p class="kicker">QUOKA NEWSROOM</p><h1 class="display">우리 반 뉴스룸</h1>
-        <p class="lead">태블릿으로 대본을 쓰고, 찍고, 뉴스 효과를 얹어 우리 반 뉴스를 만들어요. 영상은 이 기기 안에만 저장돼요.</p>
-        <div class="row"><button class="btn primary" id="newPj">새 뉴스 만들기</button><button class="btn" id="openFile">작업 파일 불러오기</button><button class="btn ghost" id="install" hidden>앱으로 설치</button></div>
-        <p class="say" id="installHint"></p></div>
-      <ol class="steps">${STEPS.map(([n, t, d]) => `<li><em>${n}</em><b>${t}</b><small>${d}</small></li>`).join('')}</ol>
-    </section>
-    <div class="lib-head"><h2>내 뉴스 <span class="muted">${LIST.length}편</span></h2><span class="muted small">${esc(usage)}</span></div>
-    <div class="pjs">${LIST.length ? LIST.map(pj => { const th = (pj.segs || []).find(s => s.thumb), n = (pj.segs || []).length, shot = (pj.segs || []).filter(s => s.clip).length;
-      return `<article class="pj"><button class="pj-open" data-open="${pj.id}"><span class="pj-th" style="${th ? `background-image:url(${th.thumb})` : ''}">${th ? '' : '<i></i>'}</span>
-        <span class="pj-meta"><b>${esc(pj.title || '이름 없는 뉴스')}</b><small>꼭지 ${n}개 · 찍은 꼭지 ${shot}개${totalDur(pj) ? ' · ' + fmt(totalDur(pj)) : ''} · ${dstr(pj.updated)} 고침</small></span></button>
-        <div class="pj-acts"><button class="btn small" data-out="${pj.id}">파일로 내보내기</button><button class="btn small ghost" data-rm="${pj.id}">지우기</button></div></article>`; }).join('')
-      : '<div class="card empty-lib"><b>아직 만든 뉴스가 없어요</b><span>‘새 뉴스 만들기’를 눌러 첫 뉴스를 시작해 보세요. 모둠마다 한 편씩 만들면 좋아요.</span></div>'}</div>
+    <h2 class="h-sec">우리 반 뉴스룸</h2>
+    <div class="tiles">
+      <article class="tile hero"><span class="img" style="background-image:url(assets/hero.jpg)"></span>
+        <div class="tx"><span class="eyebrow red">새 뉴스</span><span class="headline">찍고, 꾸미고,<br>한 편으로.</span>
+          <p>대본을 쓰고, 프롬프터를 보며 찍고, 앵커 데스크·속보 자막 같은 뉴스 효과를 얹어 우리 반 뉴스를 완성해요. 영상은 이 기기 안에만 저장돼요.</p>
+          <div class="row" style="margin-top:18px"><button class="btn primary" id="newPj">새 뉴스 만들기</button><button class="btn" id="openFile">작업 파일 불러오기</button><button class="btn ghost" id="install" hidden>앱으로 설치</button></div>
+          <p class="say" id="installHint"></p></div></article>
+    </div>
+    <ol class="steps">${STEPS.map(([n, t, d]) => `<li><em>${n}</em><b>${t}</b><small>${d}</small></li>`).join('')}</ol>
+    <div class="lib-head"><h2 class="h-sec">내 뉴스</h2><span class="muted small">${LIST.length}편${usage ? ' · ' + esc(usage) : ''}</span></div>
+    <div class="tiles three">${LIST.length ? LIST.map(pj => { const th = (pj.segs || []).find(s => s.thumb), n = (pj.segs || []).length, shot = (pj.segs || []).filter(s => s.clip).length;
+      return `<article class="tile"><button class="tile" style="box-shadow:none;border-radius:0" data-open="${pj.id}"><span class="img" style="${th ? `background-image:url(${th.thumb})` : ''}">${th ? '' : '<span class="empty-img"><i></i></span>'}${totalDur(pj) ? `<span class="dur">${fmt(totalDur(pj))}</span>` : ''}</span>
+        <span class="tx"><span class="eyebrow">꼭지 ${n}개 · 찍은 꼭지 ${shot}개</span><span class="headline">${esc(pj.title || '이름 없는 뉴스')}</span><span class="meta">${dstr(pj.updated)} 고침</span></span></button>
+        <div class="acts"><button class="btn small" data-out="${pj.id}">파일로 내보내기</button><button class="btn small ghost" data-rm="${pj.id}">지우기</button></div></article>`; }).join('')
+      : '<div class="empty-note"><b>아직 만든 뉴스가 없어요</b>‘새 뉴스 만들기’를 눌러 첫 뉴스를 시작해 보세요. 모둠마다 한 편씩 만들면 좋아요.</div>'}</div>
   </div>`;
   installUI();
   view.onclick = async e => {
@@ -209,9 +216,9 @@ async function library() {
 function home() {
   if (!PJ) return go('lib');
   const segs = PJ.segs;
-  view.innerHTML = `<div class="wrap">
+  view.innerHTML = `<div class="wrap wide">
     <div class="hero">
-      <div><p class="lead" style="margin:0">${today()}</p><h1>우리 반 뉴스를 만들어요</h1>
+      <div><span class="eyebrow">${today()}</span><h1>우리 반 뉴스를 만들어요</h1>
         <p class="lead">꼭지(뉴스 한 토막)를 하나씩 만들고, 마지막에 한 편으로 이어 붙여요. 영상은 이 기기 안에만 저장돼요.</p>
         <div class="field"><label for="pjTitle">뉴스 이름</label><input type="text" id="pjTitle" value="${esc(PJ.title)}" maxlength="30"></div>
         <div class="field"><label for="pjCrew">만든 사람들 (끝 화면에 나와요)</label><input type="text" id="pjCrew" value="${esc(PJ.crew)}" placeholder="예: 앵커 쿼카, 기자 다람이, 촬영 너구리" maxlength="120"></div>
@@ -226,8 +233,8 @@ function home() {
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" id="toExport" ${segs.some(s => s.clip) ? '' : 'disabled'}>뉴스 완성하기 →</button></div>
       </div>
     </div>
-    <h2 style="margin-top:30px">꼭지 더하기</h2>
-    <div class="tpls">${TPL.map(t => `<button class="tpl" data-tpl="${t.id}"><i>${t.kick}</i><b>${t.ko}</b><small>${t.desc}</small></button>`).join('')}</div>
+    <h2 class="h-sec">꼭지 더하기</h2>
+    <div class="tpls">${TPL.map(t => `<button class="tpl" data-tpl="${t.id}"><span class="img" style="background-image:url(${tplImg(t.id)})"></span><span class="tx"><i>${t.kick}</i><b>${t.ko}</b><small>${t.desc}</small></span></button>`).join('')}</div>
   </div>`;
   $('pjTitle').addEventListener('input', e => { PJ.title = e.target.value; save(); });
   $('pjCrew').addEventListener('input', e => { PJ.crew = e.target.value; save(); });
@@ -249,7 +256,7 @@ function segView() {
   const seg = segOf(cur.seg); if (!seg) return go('home');
   const T = TPL.find(t => t.id === seg.tpl) || TPL[TPL.length - 1];
   const tabs = [['script', '01', '대본'], ['shoot', '02', '촬영'], ['deco', '03', '꾸미기']];
-  view.innerHTML = `<div class="wrap">
+  view.innerHTML = `<div class="wrap wide">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><p class="lead" style="margin:0">${esc(T.ko)} 꼭지</p>
       <input type="text" id="segTitle" value="${esc(seg.title)}" maxlength="24" aria-label="꼭지 이름" style="font-size:26px;font-weight:800;letter-spacing:-.02em;border:0;background:none;padding:2px 0;width:100%"></div>
       <div class="tabs" role="tablist">${tabs.map(([k, n, ko]) => `<button role="tab" data-tab="${k}" aria-selected="${cur.tab === k}"><em>${n}</em>${ko}</button>`).join('')}</div></div>
@@ -441,12 +448,12 @@ const EX = { rec: null, only: null, url: '', blob: null };
 function exportView() {
   const segs = PJ.segs.filter(s => s.clip && (!EX.only || s.id === EX.only));
   const done = CHECKS.filter(([k]) => PJ.checks[k]).length;
-  view.innerHTML = `<div class="wrap">
+  view.innerHTML = `<div class="wrap wide">
     <h1>${EX.only ? '꼭지 하나 저장하기' : '뉴스 완성하기'}</h1>
     <p class="lead">${EX.only ? '이 꼭지만 효과를 얹어 영상으로 저장해요.' : `찍은 꼭지 ${segs.length}개를 차례로 이어 한 편으로 만들어요.`} 영상 길이만큼 재생하며 녹화하니, 끝날 때까지 이 화면을 켜 두세요.</p>
     <div class="ed">
       <div><div class="out" id="out"><canvas id="exCv"></canvas></div><div class="prog"><i id="exBar"></i></div><p class="say" id="exSay">${segs.length ? '' : '찍은 꼭지가 없어요. 꼭지 목록에서 먼저 촬영해 주세요.'}</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" id="exGo" ${segs.length ? '' : 'disabled'}>영상 만들기 시작</button><a class="btn" id="exDl" hidden>내려받기</a><button class="btn cobalt" id="exShare" hidden>공유하기</button></div></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><button class="btn primary" id="exGo" ${segs.length ? '' : 'disabled'}>영상 만들기 시작</button><a class="btn" id="exDl" hidden>내려받기</a><button class="btn cobalt" id="exShare" hidden>공유하기</button><button class="btn primary" id="exUp" hidden>우리 반 갤러리에 올리기</button></div></div>
       <div class="card side">
         <h3>화면 방향</h3><div class="field"><select id="exOri"><option value="auto">찍은 영상에 맞추기</option><option value="land" ${PJ.ori === 'land' ? 'selected' : ''}>가로 (TV·누리집)</option><option value="port" ${PJ.ori === 'port' ? 'selected' : ''}>세로 (휴대폰·쇼츠)</option></select></div>
         ${EX.only ? '' : `<h3>넣을 화면</h3><div class="checks">
@@ -498,7 +505,7 @@ async function runExport(segs, cv) {
   const dest = ac.createMediaStreamDestination(), c = cv.getContext('2d'), W = cv.width, H = cv.height;
   const mime = pickMime();
   const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  let rec; try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8e6 } : undefined); } catch (e) { say('녹화를 시작하지 못했어요: ' + e.message); btn.disabled = false; return; }
+  let rec; try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3.2e6 } : undefined); } catch (e) { say('녹화를 시작하지 못했어요: ' + e.message); btn.disabled = false; return; }
   const chunks = []; rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
   EX.rec = rec; rec.start(500); WAKE.on();
   await visionReady();
@@ -528,7 +535,9 @@ async function runExport(segs, cv) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { const sh = $('exShare'); sh.hidden = false; sh.onclick = () => navigator.share({ files: [file], title: PJ.title }).catch(() => {}); }
   bar.style.width = '100%'; btn.disabled = false; btn.textContent = '다시 만들기';
   const left = CHECKS.length - CHECKS.filter(([k]) => PJ.checks[k]).length;
-  say(`다 만들었어요! (${ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(1)}MB) ` + (left ? `공유하기 전에 점검표 ${left}개를 확인해 주세요.` : '내려받거나 공유하세요.'));
+  say(`다 만들었어요! (${ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(1)}MB) ` + (left ? `공유하기 전에 점검표 ${left}개를 확인해 주세요.` : '내려받거나 우리 반 갤러리에 올려 보세요.'));
+  EX.dur = segs.reduce((a, s) => a + (s.dur || 0), 0); EX.thumb = (segs.find(s => s.thumb) || {}).thumb || '';
+  const up = $('exUp'); if (up) { up.hidden = false; up.onclick = () => uploadSheet(); }
   const out = $('out'); if (out) { const pv = document.createElement('video'); pv.src = EX.url; pv.controls = true; pv.playsInline = true; pv.preload = 'metadata'; pv.addEventListener('loadedmetadata', () => { try { pv.currentTime = Math.min(1.5, (pv.duration || 3) / 2); } catch (e) {} }, { once: true }); out.innerHTML = ''; out.appendChild(pv); }
 }
 async function playSeg(seg, c, W, H, ac, dest, prog) {
@@ -574,34 +583,91 @@ async function playSeg(seg, c, W, H, ac, dest, prog) {
 }
 
 /* ---------- 선생님께 ---------- */
-$('teach').onclick = () => {
-  $('sheetBody').innerHTML = `<button class="btn small" id="sheetX" style="float:right">닫기</button>
-  <h2>선생님께</h2>
-  <p>학생들이 태블릿으로 <b>대본 쓰기 → 촬영 → 효과 얹기 → 점검 → 한 편으로 잇기</b>까지 직접 하는 뉴스 만들기 도구예요. 영상은 학생 기기(브라우저) 안에만 저장되고 어디에도 올라가지 않아요.</p>
-  <h3>국어과 매체 영역 (2022 개정, 5~6학년)</h3>
-  <div class="std"><b>[6국06-02]</b>뉴스 및 각종 정보 매체 자료의 신뢰성을 평가한다.</div>
-  <div class="std"><b>[6국06-03]</b>적합한 양식과 수용자의 반응을 고려하여 복합양식 매체 자료를 제작하고 공유한다.</div>
-  <p>팩트체크·출처 표시·광고 표시·AI 표시 꼭지와 효과는 [6국06-02]의 신뢰성 평가로, 꼭지 구성과 점검표의 '보는 사람' 항목은 [6국06-03]의 수용자 고려로 이어져요.</p>
-  <h3>추천 흐름 (4차시)</h3>
-  <ol><li><b>뉴스 살펴보기</b> — 실제 뉴스 한 편에서 출처·사실·의견을 찾고, 팩트체크 꼭지로 주장 하나를 따져 봐요.</li>
-  <li><b>기획과 대본</b> — 모둠별로 꼭지(오프닝·소식·클로징)를 나누고 대본을 써요. 대본은 촬영 때 프롬프터로 떠요.</li>
-  <li><b>촬영과 꾸미기</b> — 3·2·1 뒤에 녹화하고, 꾸미기에서 이름 자막·속보 띠 같은 효과를 겹쳐 얹어요.</li>
-  <li><b>상영과 돌아보기</b> — 한 편으로 이어 상영하고, 점검표로 서로의 뉴스를 평가해요.</li></ol>
-  <h3>꼭 알려 주세요</h3>
-  <ul><li>친구·선생님을 찍기 전에 허락받기 (점검표에도 있어요)</li><li>학교 밖 공유는 선생님과 함께 결정하기</li><li>숫자·사실은 확인한 것만, 모르면 "확인되지 않았다"고 말하기</li></ul>
-  <h3>설치와 저장</h3>
-  <ul><li><b>앱으로 설치</b>: 크롬(갤럭시 탭·크롬북)은 첫 화면의 '앱으로 설치', 아이패드 사파리는 공유 단추 → '홈 화면에 추가'. 한 번 열어 두면 와이파이가 약해도 돌아가요.</li>
-  <li>작업은 그 기기의 브라우저 안에만 저장돼요. 아이패드는 홈 화면에 추가해 두면 오래 안 열어도 지워지지 않아요.</li>
-  <li><b>다른 태블릿으로 옮기기·제출</b>: 내 뉴스에서 '파일로 내보내기' → 받은 기기에서 '작업 파일 불러오기'. 찍은 영상까지 함께 옮겨져요. 선생님께 제출할 때도 이 파일이나 완성 영상을 받으면 돼요.</li></ul>
-  <h3>태블릿 팁</h3>
-  <ul><li>크롬·사파리 최신 판에서 가장 잘 돼요. 처음에 카메라·마이크 허용을 눌러 주세요.</li><li>처음 꾸미기를 열 때 사람 분리 도구를 불러오느라 10초쯤 걸려요(처음 한 번은 인터넷 필요).</li><li>영상 만들기는 영상 길이만큼 걸려요. 그동안 화면이 꺼지지 않게 앱이 잡아 두지만, 다른 앱으로 넘어가지 마세요.</li><li>녹화가 안 되는 기기는 카메라 앱으로 찍고 '영상 불러오기'로 넣으면 돼요.</li></ul>
-  <p class="muted small">우리 반 뉴스룸 · 쿼카연구회(Q.U.O.K.A). 효과 엔진은 쿼카 모션랩 OVERLAY와 같아요. 사람 분리는 Google MediaPipe(Apache 2.0)를 써요.</p>`;
-  $('sheet').hidden = false;
-  $('sheetX').onclick = () => { $('sheet').hidden = true; };
-};
-$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => { if (!EX.rec) go(b.dataset.nav); }));
 $('goHome').onclick = () => { const v = cur.view; EX.only = null; go(v === 'home' ? 'lib' : 'home'); };
 $('brand').onclick = () => { if (!EX.rec) go('lib'); };
+
+/* ---------- 우리 반 갤러리 (학생) · 올리기 ---------- */
+// 서버: functions/api. 학급 코드는 선생님 페이지에서 만들고 학생에게 알려 줌
+const API = 'api/';
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+async function api(path, opt = {}) {
+  const r = await fetch(API + path, Object.assign({ cache: 'no-store' }, opt));
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || (navigator.onLine ? `서버에 닿지 못했어요 (${r.status})` : '인터넷에 연결되어 있지 않아요'));
+  return j;
+}
+const ROLE_WORDS = Object.keys((window.NR_CURRICULUM || {}).roles || {});
+// "앵커 쿼카, 기자 다람이" → [{role:'앵커', name:'쿼카'}, …]
+function parseCrew(s) {
+  return String(s || '').split(/[,，·\n]/).map(x => x.trim()).filter(Boolean).slice(0, 12).map(x => {
+    const w = x.split(/\s+/); const r = ROLE_WORDS.find(k => w[0] === k || w[0].startsWith(k));
+    return r && w.length > 1 ? { role: r, name: w.slice(1).join(' ') } : { role: '', name: x };
+  });
+}
+function openSheet(html, wide) { const sh = $('sheet'); sh.classList.toggle('wide', !!wide); $('sheetBody').innerHTML = html; sh.hidden = false; return $('sheetBody'); }
+function closeSheet() { const sh = $('sheet'); const v = sh.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); v.load(); } sh.hidden = true; $('sheetBody').innerHTML = ''; }
+async function galleryView() {
+  const code = lsGet('nr-class');
+  view.onclick = null;
+  view.innerHTML = `<div class="wrap">
+    <div class="tp-head"><div><span class="eyebrow">우리 반 갤러리</span><h1 style="margin-bottom:4px">${code ? '함께 보는 우리 반 뉴스' : '학급 코드를 넣어 주세요'}</h1>
+      <p class="lead" style="margin:0">선생님이 알려 준 학급 코드로 반 친구들이 올린 뉴스를 함께 봐요.</p></div>
+      <form class="row" id="codeForm"><div class="field" style="margin:0"><label for="clsCode">학급 코드</label><input type="text" id="clsCode" value="${esc(code)}" maxlength="8" autocapitalize="characters" autocomplete="off" style="width:180px;font:700 20px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase"></div><button class="btn primary" type="submit">보기</button></form></div>
+    <div id="gal"><p class="lead">${code ? '불러오는 중…' : ''}</p></div></div>`;
+  $('codeForm').onsubmit = e => { e.preventDefault(); const c = $('clsCode').value.trim().toUpperCase(); if (c) { lsSet('nr-class', c); galleryView(); } };
+  if (!code) { $('gal').innerHTML = '<div class="empty-note"><b>학급 코드가 필요해요</b>선생님 페이지에서 만든 여섯 글자 코드를 넣으면 우리 반 뉴스가 여기에 모여요.</div>'; return; }
+  try {
+    const j = await api('gallery/' + encodeURIComponent(code)); if (cur.view !== 'gallery') return;
+    const vids = j.videos || [];
+    $('gal').innerHTML = `<div class="lib-head" style="margin-top:8px"><h2 class="h-sec">${esc(j.class.name)}</h2><span class="muted small">${vids.length}편</span></div>
+      <div class="tiles three">${vids.length ? vids.map(v => `<button class="tile" data-play="${v.id}"><span class="img" style="${v.thumb ? `background-image:url(${v.thumb})` : ''}">${v.thumb ? '' : '<span class="empty-img"><i></i></span>'}${v.dur ? `<span class="dur">${fmt(v.dur)}</span>` : ''}</span>
+        <span class="tx"><span class="eyebrow">${esc(v.team || '우리 반')}</span><span class="headline">${esc(v.title)}</span><span class="meta">${dstr(v.created)}</span></span></button>`).join('')
+        : '<div class="empty-note"><b>아직 올라온 뉴스가 없어요</b>뉴스를 완성한 뒤 ‘우리 반 갤러리에 올리기’를 누르면 여기에 모여요.</div>'}</div>`;
+    view.onclick = e => { const b = e.target.closest('[data-play]'); if (!b) return; const v = vids.find(x => x.id === b.dataset.play); if (v) playSheet(v, code); };
+  } catch (e) { $('gal').innerHTML = `<div class="empty-note"><b>불러오지 못했어요</b>${esc(e.message)}</div>`; }
+}
+function playSheet(v, code) {
+  const b = openSheet(`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><span class="eyebrow">${esc(v.team || '우리 반')}</span><h2 style="margin:2px 0 0">${esc(v.title)}</h2></div><button class="btn small" id="sheetX">닫기</button></div>
+    <video controls playsinline preload="metadata" src="${API}v/${encodeURIComponent(v.id)}?c=${encodeURIComponent(code)}"></video>`, true);
+  b.querySelector('#sheetX').onclick = closeSheet;
+}
+function uploadSheet() {
+  if (!EX.blob) return;
+  const code = lsGet('nr-class'), mb = (EX.blob.size / 1048576).toFixed(1);
+  const b = openSheet(`<span class="eyebrow">우리 반 갤러리에 올리기</span><h2 style="margin:4px 0 14px">${esc(PJ.title)}</h2>
+    <div class="field"><label for="upCode">학급 코드 (선생님께 받은 여섯 글자)</label><input type="text" id="upCode" value="${esc(code)}" maxlength="8" autocapitalize="characters" autocomplete="off" style="font:700 20px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase"></div>
+    <div class="field"><label for="upTeam">모둠 이름</label><input type="text" id="upTeam" value="${esc(PJ.team || '')}" maxlength="30" placeholder="예: 3모둠, 다람쥐 모둠"></div>
+    <div class="field"><label for="upCrew">만든 사람 (역할 이름, 쉼표로)</label><input type="text" id="upCrew" value="${esc(PJ.crew || '')}" maxlength="160" placeholder="예: 앵커 쿼카, 기자 다람이, 촬영 너구리"></div>
+    <div class="checks" style="margin-bottom:12px"><label><input type="checkbox" id="upOk"> 뉴스 점검표를 확인했고, 화면에 나온 친구들에게 허락을 받았어요.</label></div>
+    <div class="prog"><i id="upBar"></i></div><p class="say" id="upSay">영상 ${mb}MB · 올린 영상은 우리 반과 선생님만 볼 수 있어요.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="sheetX">닫기</button><button class="btn primary" id="upGo">올리기</button></div>`);
+  b.querySelector('#sheetX').onclick = closeSheet;
+  b.querySelector('#upGo').onclick = async () => {
+    const say = t => { const el = $('upSay'); if (el) el.textContent = t; }, gb = $('upGo');
+    const c = $('upCode').value.trim().toUpperCase(); if (!c) return say('학급 코드를 넣어 주세요.');
+    if (!$('upOk').checked) return say('점검표와 허락을 확인했다면 네모 칸을 눌러 주세요.');
+    PJ.team = $('upTeam').value.trim(); PJ.crew = $('upCrew').value.trim(); save(); lsSet('nr-class', c);
+    gb.disabled = true; WAKE.on();
+    try {
+      say('학급을 확인하는 중…'); await api('class/' + encodeURIComponent(c));
+      const blob = EX.blob, st = await api('up/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: c, title: PJ.title, team: PJ.team, members: parseCrew(PJ.crew), dur: EX.dur || 0, size: blob.size, mime: blob.type || 'video/mp4', thumb: EX.thumb || '' }) });
+      for (let n = 0; n < st.chunks; n++) {
+        const part = blob.slice(n * st.chunk, Math.min(blob.size, (n + 1) * st.chunk));
+        let ok = false, err = null;
+        for (let k = 0; k < 3 && !ok; k++) { try { await api(`up/${st.id}/${n}`, { method: 'PUT', body: part }); ok = true; } catch (e) { err = e; await sleep(1200 * (k + 1)); } }
+        if (!ok) throw err;
+        $('upBar').style.width = ((n + 1) / st.chunks * 100).toFixed(1) + '%'; say(`올리는 중… ${n + 1} / ${st.chunks}`);
+      }
+      await api(`up/${st.id}/done`, { method: 'POST' });
+      say('올렸어요! 우리 반 갤러리에서 볼 수 있어요.'); toast('우리 반 갤러리에 올렸어요.');
+      gb.textContent = '갤러리 보기'; gb.disabled = false; gb.onclick = () => { closeSheet(); go('gallery'); };
+    } catch (e) { say('올리지 못했어요: ' + (e.message || e)); gb.disabled = false; }
+    WAKE.off();
+  };
+}
 
 /* ---------- 작업 파일 (.qnews): 뉴스 한 편 + 찍은 영상을 한 파일로 ---------- */
 // [QNEWS1\n][머리 길이 4바이트][머리 JSON][영상1][영상2]…
@@ -664,6 +730,6 @@ function installUI() {
 }
 async function doInstall() { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; installUI(); }
 
-go('lib'); E.preloadFonts && E.preloadFonts();
-window.QuokaNewsroom = { get project() { return PJ; }, get list() { return LIST; }, TPL, newSeg, useClip, go, exportProjectFile, importProjectFile };
+go(({ '#teacher': 'teacher', '#gallery': 'gallery' })[location.hash] || 'lib'); E.preloadFonts && E.preloadFonts();
+window.QuokaNewsroom = { get project() { return PJ; }, get list() { return LIST; }, TPL, CHECKS, newSeg, useClip, go, exportProjectFile, importProjectFile, api, openSheet, closeSheet, parseCrew, toast, esc, fmt, dstr, tplImg, fxOf, fieldsFor, paint, srcFor, setProject: p => { PJ = p; } };
 })();

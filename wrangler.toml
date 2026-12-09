@@ -1,0 +1,15 @@
+# Cloudflare Pages 설정 (Git 연결 배포에서 그대로 읽음)
+name = "quoka-newsroom"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-01"
+
+# 학급·영상 정보·평가·수업 계획
+[[d1_databases]]
+binding = "DB"
+database_name = "quoka-newsroom-db"
+database_id = "b79fa861-2361-4795-8359-50d9aad0aac4"
+
+# 갤러리 영상 조각
+[[kv_namespaces]]
+binding = "VIDS"
+id = "1a4cc4437af544c790bb7fa8bef725b4"

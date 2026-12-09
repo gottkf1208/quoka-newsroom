@@ -35,9 +35,29 @@
 | `engine/models/` | 사람 분리·얼굴 찾기 모델(MediaPipe, Apache 2.0) |
 | `scenes/` | 장면 그림(앵커 데스크 뒤 배경, 장면 배경 효과 등) |
 | `sw.js` · `manifest.webmanifest` · `icons/` | 설치·오프라인 |
+| `curriculum.js` | 매체 성취기준·단원 매칭표, 학년군 루브릭, 역할별 평어 |
+| `teacher.js` | 선생님 페이지 |
+| `functions/api/[[path]].js` | 서버(학급·갤러리 올리기·영상 보기·평가·수업 계획) |
+| `assets/` | 꼭지 틀 그림·큰 그림(엔진으로 그린 실제 화면, `tools/render-assets.py`) |
 | `_headers` | Cloudflare Pages용 카메라·마이크 허용 머리글 |
 | `tools/sync-engine.sh` | 모션랩에서 엔진을 다시 가져올 때 |
 
-빌드 과정이 없는 정적 사이트입니다. GitHub Pages나 Cloudflare Pages에 그대로 올리면 됩니다(카메라는 https에서만 켜짐). 새 판을 낼 때는 `sw.js`의 `V`를 올려야 학생 기기에 새 판이 들어갑니다.
+## 선생님 페이지 · 우리 반 갤러리
+
+- 위 메뉴의 **선생님 페이지**(선생님 코드 필요)에서 다섯 가지를 합니다.
+  - **단원 매칭표**: 1~6학년 국어 매체 성취기준 ↔ 교과서 단원 ↔ 시기 ↔ 뉴스룸 활용·추천 흐름(`curriculum.js`)
+  - **수업 계획**: 단원·차시·날짜·꼭지를 직접 넣기
+  - **학급·갤러리**: 학급 코드 만들기, 올라온 뉴스 보기·숨기기·지우기
+  - **평가·평어**: 학년군 루브릭으로 평가 → 성취수준 → 역할·평가에 맞춘 교과평어 초안 → CSV
+  - **수업 안내**
+- 학생은 완성한 뉴스를 **우리 반 갤러리에 올리기**(학급 코드)로 올리고, **우리 반 갤러리**에서 함께 봅니다. 평가·평어는 학생 화면과 갤러리 응답에 들어가지 않습니다.
+
+## 배포
+
+- Cloudflare Pages(Git 연결) + Pages Functions(`functions/api/[[path]].js`) + D1(`DB`) + KV(`VIDS`). 설정은 `wrangler.toml`.
+- 주소: https://newsroom.dumokquoka.com
+- 빌드 과정은 없습니다. 카메라는 https에서만 켜집니다. 새 판을 낼 때는 `sw.js`의 `V`를 올려야 학생 기기에 새 판이 들어갑니다.
+- 로컬: `npx wrangler pages dev . --d1 DB=local --kv VIDS`
+- 디자인 기준은 `DESIGN.md`(애플 뉴스룸 문법)입니다.
 
 만든 곳: AI융합교육 교사연구회 쿼카(Q.U.O.K.A). 사람 분리는 Google MediaPipe Tasks Vision(Apache 2.0)을 씁니다.

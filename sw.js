@@ -3,8 +3,8 @@
    - 같은 주소의 나머지(장면 그림 등)는 쓰는 대로 담아 두고, 새 판이 있으면 뒤에서 바꿔 둠
    - 효과 엔진의 MediaPipe(jsDelivr)와 글꼴은 주소에 판 번호가 박혀 있어 담아 둔 것을 먼저 씀
    새 판을 내보낼 때 V만 올리면 됨. */
-const V = 'qnews-2026-12-09a';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'engine/ov.js',
+const V = 'qnews-2026-12-09b';
+const SHELL = ['./', 'index.html', 'app.js', 'teacher.js', 'curriculum.js', 'manifest.webmanifest', 'engine/ov.js', 'assets/hero.jpg',
   'engine/models/selfie_segmenter.tflite', 'engine/models/blaze_face_short_range.tflite',
   'icons/favicon.svg', 'icons/icon-192.png', 'scenes/seoulnight-v.webp', 'scenes/seoulnight-h.webp'];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -19,6 +19,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || r.headers.has('range')) return;
   const u = new URL(r.url);
+  if (u.origin === location.origin && u.pathname.includes('/api/')) return;   // 갤러리·평가는 늘 서버에서
   if (u.origin === location.origin) {
     // 담아 둔 것을 바로 쓰고, 뒤에서 새 판으로 바꿔 둠
     e.respondWith(caches.open(V).then(async c => {
