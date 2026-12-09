@@ -13,7 +13,7 @@ const T_HASH = '26600f260a76e38853f12db5f7f09b88653d402e3895a7781e4a1c178996103b
 const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const ssSet = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) {} };
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const S = { code: ssGet('nr-tcode'), tab: 'cur', grade: 0, classes: null, cls: '', videos: [], plans: null, prefill: null };
+const S = { code: ssGet('nr-tcode'), tab: 'cur', band: '5-6', open: -1, classes: null, cls: '', videos: [], plans: null, prefill: null };
 const TPLKO = Object.fromEntries((NR.TPL || []).map(t => [t.id, t.ko]));
 const tapi = (path, opt = {}) => api(path, Object.assign({}, opt, { headers: Object.assign({ 'x-teacher-code': S.code }, opt.body && typeof opt.body === 'string' ? { 'content-type': 'application/json' } : {}, opt.headers || {}) }));
 const post = (path, o, m = 'POST') => tapi(path, { method: m, body: JSON.stringify(o) });
@@ -23,11 +23,11 @@ function render(view) {
   root = view;
   if (!S.code) return lock();
   const tabs = [['cur', '단원 매칭표'], ['plan', '수업 계획'], ['class', '학급·갤러리'], ['eval', '평가·평어'], ['guide', '수업 안내']];
-  root.innerHTML = `<div class="wrap wide">
-    <div class="tp-head"><div><span class="eyebrow red">선생님 페이지</span><h1 style="margin-bottom:0">국어 매체 수업과 평가</h1></div>
-      <button class="btn small" id="tOut">선생님 페이지 닫기</button></div>
-    <div class="seg-tabs" role="tablist">${tabs.map(([k, ko]) => `<button role="tab" data-ttab="${k}" aria-selected="${S.tab === k}">${ko}</button>`).join('')}</div>
-    <div id="tPane"></div></div>`;
+  root.innerHTML = `<div class="wrap wide tp">
+    <div class="tp-top"><h1>선생님 페이지</h1>
+      <div class="seg-tabs" role="tablist">${tabs.map(([k, ko]) => `<button role="tab" data-ttab="${k}" aria-selected="${S.tab === k}">${ko}</button>`).join('')}</div>
+      <span class="sp"></span><button class="btn small" id="tOut">닫기</button></div>
+    <div id="tPane" class="tp-pane"></div></div>`;
   root.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ttab) { S.tab = b.dataset.ttab; render(root); }
@@ -56,46 +56,55 @@ const clsOf = code => (S.classes || []).find(c => c.code === code);
 const bandOf = g => g <= 2 ? '1-2' : g <= 4 ? '3-4' : '5-6';
 
 /* ---------- ① 단원 매칭표 ---------- */
+const BANDS = [['1-2', '1~2학년'], ['3-4', '3~4학년'], ['5-6', '5~6학년'], ['all', '전체']];
+const inBand = (u, b) => b === 'all' || bandOf(u.grade) === b;
+const unitLabel = u => (u.kind === '매체 단원' ? '매체 단원: ' : u.kind === '독서 단원' ? '독서 단원: ' : '') + u.unit;
 function paneCur() {
-  const rows = C.units.filter(u => !S.grade || u.grade === S.grade);
-  pane().innerHTML = `<p class="lead">2022 개정 국어과 <b>매체 영역</b> 성취기준이 들어간 교과서 단원과 평가 시기, 뉴스룸으로 할 수 있는 활동을 학년별로 모았어요. <b>계획에 넣기</b>를 누르면 수업 계획에 단원이 채워져요. 교과서 차시 번호는 지도서를 보고 수업 계획에서 직접 넣어 주세요.</p>
-    <div class="filt">${[0, 1, 2, 3, 4, 5, 6].map(g => `<button class="chip" data-grade="${g}" aria-pressed="${S.grade === g}">${g ? g + '학년' : '전체'}</button>`).join('')}</div>
-    <table class="cur"><thead><tr><th>학년·학기</th><th>단원</th><th>성취기준</th><th>시기</th><th>뉴스룸에서</th><th>추천 흐름</th><th></th></tr></thead><tbody>
-    ${rows.map(u => { const i = C.units.indexOf(u); return `<tr>
+  const rows = C.units.map((u, i) => [u, i]).filter(([u]) => inBand(u, S.band));
+  pane().innerHTML = `<div class="tp-bar"><div class="filt" style="margin:0">${BANDS.map(([k, ko]) => `<button class="chip" data-band="${k}" aria-pressed="${S.band === k}">${ko}</button>`).join('')}</div>
+      <p class="lead">매체 성취기준이 들어간 단원과 시기, 교과서 차시, 뉴스룸으로 할 활동이에요. 줄을 누르면 차시 목록과 추천 흐름이 펼쳐져요. 파란 차시가 뉴스룸을 쓰기 좋은 차시예요.</p></div>
+    <table class="cur"><thead><tr><th>학년·학기</th><th>단원</th><th>성취기준</th><th>시기</th><th>차시</th><th class="c-tpl">뉴스룸 꼭지</th><th></th></tr></thead><tbody>
+    ${rows.map(([u, i]) => `<tr data-row="${i}" style="cursor:pointer">
       <td class="gt">${u.grade}-${u.term}</td>
-      <td><span class="kind">${esc(u.kind)}</span><span class="u">${esc(u.unit)}</span></td>
-      <td>${u.std.map(s => `<span class="code ${C.standards[s] ? '' : 'rel'}" title="${esc(C.standards[s] || '관련 성취기준')}">${s}</span>`).join('')}<div class="small muted">${esc(u.task)}</div></td>
+      <td><span class="kind">${esc(u.kind)}${u.vol ? ' · ' + esc(u.vol) : ''}</span><span class="u">${esc(u.unit)}</span></td>
+      <td><div class="std-row">${u.std.map(c => `<span class="code ${C.standards[c] ? '' : 'rel'}" title="${esc(C.standards[c] || '관련 성취기준')}">${c}</span>`).join('')}</div></td>
       <td class="when">${esc(u.when)}</td>
-      <td>${esc(u.fit)}<div style="margin-top:6px">${u.tpl.map(t => `<span class="tag">${esc(TPLKO[t] || t)}</span>`).join('')}</div></td>
-      <td><ol>${u.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol></td>
-      <td><button class="btn small" data-plan="${i}">계획에 넣기</button></td></tr>`; }).join('')}
+      <td class="gt">${u.total ? u.total + '차시' : '—'}${u.hitLabel ? `<div class="fit" style="font-family:inherit;font-weight:600;color:var(--cobalt)">${esc(u.hitLabel)}</div>` : ''}</td>
+      <td class="c-tpl">${u.tpl.map(t => `<span class="tag" style="margin:0 4px 4px 0">${esc(TPLKO[t] || t)}</span>`).join('')}</td>
+      <td class="acts"><button class="btn small ghost" data-more="${i}">${S.open === i ? '접기' : '펼치기'}</button><button class="btn small" data-plan="${i}">계획에 넣기</button></td></tr>
+      ${S.open === i ? `<tr class="more"><td colspan="7"><div class="mgrid">
+        <div><h4>뉴스룸에서</h4>${esc(u.fit)}<h4>평가 예시 (경기도교육청)</h4>${esc(u.task)}<h4>성취기준</h4>${u.std.map(c => `<div class="small"><b class="code">${c}</b>${esc(C.standards[c] || '쓰기 영역 관련 성취기준')}</div>`).join('')}</div>
+        <div><h4>추천 흐름 (뉴스룸 재구성 예시)</h4><ol class="lessons" style="padding-left:18px;list-style:decimal">${u.flow.map(f => `<li>${esc(f)}</li>`).join('')}</ol></div>
+        <div><h4>교과서 차시 ${u.vol ? '· ' + esc(u.vol) : ''}</h4>${u.lessons && u.lessons.length ? `<ul class="lessons">${u.lessons.map((l, k) => `<li class="${(u.hit || []).includes(k) ? 'hit' : ''}">${esc(l)}</li>`).join('')}</ul>` : '<p class="small muted">차시 정보가 없어요. 수업 계획에서 직접 넣어 주세요.</p>'}</div>
+      </div></td></tr>` : ''}`).join('')}
     </tbody></table>
-    <h2 class="h-sec">성취기준 원문</h2>
-    ${[['1~2학년', '2국06'], ['3~4학년', '4국06'], ['5~6학년', '6국06']].map(([ko, pre]) => `<h3 style="margin-top:14px">${ko}</h3>${Object.entries(C.standards).filter(([k]) => k.startsWith(pre)).map(([k, v]) => `<div class="std"><b>[${k}]</b>${esc(v)}</div>`).join('')}`).join('')}
-    <p class="srcs">시기는 경기도교육청 수업-평가 계획 예시 자료의 <b>평가 시기</b>예요. 학교 교육과정에 따라 달라질 수 있어요. '관련 단원'은 매체 영역은 아니지만 뉴스 만들기와 잘 맞는 단원이에요. '뉴스룸에서'와 '추천 흐름'은 이 앱으로 재구성한 예시예요.<br>출처: ${C.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(' · ')} (${C.updated} 확인)</p>`;
+    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">성취기준 원문 · 출처</summary>
+      ${[['1~2학년', '2국06'], ['3~4학년', '4국06'], ['5~6학년', '6국06']].map(([ko, pre]) => `<h3 style="margin-top:12px">${ko}</h3>${Object.entries(C.standards).filter(([k]) => k.startsWith(pre)).map(([k, v]) => `<div class="std"><b>[${k}]</b>${esc(v)}</div>`).join('')}`).join('')}
+      <p class="srcs">${esc(C.note || '')}<br>출처: ${C.sources.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(' · ')} (${C.updated} 확인)</p></details>`;
   pane().onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.grade != null) { S.grade = +b.dataset.grade; paneCur(); }
-    else if (b.dataset.plan != null) { const u = C.units[+b.dataset.plan]; S.prefill = { grade: u.grade, term: u.term, unit: (u.kind === '매체 단원' ? '매체 단원: ' : u.kind === '독서 단원' ? '독서 단원: ' : '') + u.unit, tpl: u.tpl.map(t => TPLKO[t] || t).join(', ') }; S.tab = 'plan'; render(root); }
+    const b = e.target.closest('button');
+    if (b && b.dataset.band) { S.band = b.dataset.band; S.open = -1; paneCur(); return; }
+    if (b && b.dataset.plan != null) { const u = C.units[+b.dataset.plan]; S.prefill = { grade: u.grade, term: u.term, unit: unitLabel(u), lesson: u.hitLabel ? u.hitLabel.replace(/^뉴스룸\s*/, '') : '', tpl: u.tpl.map(t => TPLKO[t] || t).join(', ') }; S.tab = 'plan'; render(root); return; }
+    const tr = e.target.closest('tr[data-row]'); if (tr || (b && b.dataset.more != null)) { const i = +(tr ? tr.dataset.row : b.dataset.more); S.open = S.open === i ? -1 : i; const y = pane().scrollTop; paneCur(); pane().scrollTop = y; }
   };
 }
 
 /* ---------- ② 수업 계획 ---------- */
 async function panePlan() {
   const P = S.prefill || {}; S.prefill = null;
-  pane().innerHTML = `<div class="card"><h2>단원·차시 넣기</h2>
+  pane().innerHTML = `<div class="card" style="padding:16px 18px"><h3>단원·차시 넣기</h3>
     <form class="plan-form" id="planF">
       <div class="field"><label>학급</label><select id="pCls"><option value="">(학급 없이)</option></select></div>
       <div class="field"><label>학년</label><select id="pG">${[1, 2, 3, 4, 5, 6].map(g => `<option ${P.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
       <div class="field"><label>학기</label><select id="pT"><option ${P.term === 1 ? 'selected' : ''}>1</option><option ${P.term === 2 ? 'selected' : ''}>2</option></select></div>
       <div class="field span3"><label>단원</label><input type="text" id="pU" list="pUL" value="${esc(P.unit || '')}" maxlength="80" placeholder="예: 매체 단원: 매체자료를 만들어요"><datalist id="pUL">${C.units.map(u => `<option value="${esc((u.kind === '매체 단원' ? '매체 단원: ' : u.kind === '독서 단원' ? '독서 단원: ' : '') + u.unit)}">${u.grade}-${u.term}</option>`).join('')}</datalist></div>
-      <div class="field"><label>차시</label><input type="text" id="pL" maxlength="40" placeholder="예: 3~4/8"></div>
+      <div class="field"><label>차시</label><input type="text" id="pL" value="${esc(P.lesson || '')}" maxlength="40" placeholder="예: 7~9차시"></div>
       <div class="field"><label>날짜</label><input type="date" id="pD"></div>
       <div class="field span2"><label>쓸 꼭지</label><input type="text" id="pTpl" value="${esc(P.tpl || '')}" maxlength="80" placeholder="예: 오프닝, 팩트체크"></div>
       <div class="field span2"><label>메모</label><input type="text" id="pM" maxlength="400" placeholder="예: 모둠별 대본 완성, 촬영은 다음 시간"></div>
-      <div class="field span6"><button class="btn primary">계획에 넣기</button></div>
-    </form><p class="say" id="pSay"></p></div>
-    <h2 class="h-sec">수업 계획</h2><div id="plist"><p class="lead">불러오는 중…</p></div>`;
+      <div class="field span6" style="align-items:flex-end"><button class="btn primary small">계획에 넣기</button></div>
+    </form><p class="say" id="pSay" style="margin:4px 0 0"></p></div>
+    <h3 style="margin:16px 0 8px">수업 계획</h3><div id="plist"><p class="lead">불러오는 중…</p></div>`;
   try {
     await loadClasses();
     $('pCls').innerHTML = '<option value="">(학급 없이)</option>' + S.classes.map(c => `<option value="${c.code}" ${c.code === S.cls ? 'selected' : ''}>${esc(c.name)} (${c.code})</option>`).join('');
@@ -125,13 +134,13 @@ function drawPlans() {
 
 /* ---------- ③ 학급·갤러리 ---------- */
 async function paneClass() {
-  pane().innerHTML = `<div class="card"><h2>새 학급 만들기</h2><form class="row" id="cF">
-      <div class="field" style="margin:0;flex:1;min-width:200px"><label>학급 이름</label><input type="text" id="cN" maxlength="40" placeholder="예: 6학년 1반"></div>
-      <div class="field" style="margin:0"><label>학년군 (평가 기준)</label><select id="cB"><option value="5-6">5~6학년</option><option value="3-4">3~4학년</option><option value="1-2">1~2학년</option></select></div>
-      <button class="btn primary">학급 코드 만들기</button></form>
-      <p class="say">학급 코드를 학생들에게 알려 주면, 학생들은 뉴스를 완성한 뒤 ‘우리 반 갤러리에 올리기’로 이 학급에 올려요.</p></div>
-    <h2 class="h-sec">학급</h2><div id="clist"><p class="lead">불러오는 중…</p></div>
-    <div id="vlist"></div>`;
+  pane().innerHTML = `<div class="split"><div>
+      <form class="card" id="cF" style="padding:14px 16px;margin-bottom:10px"><h3>새 학급</h3>
+        <div class="field" style="margin-bottom:8px"><input type="text" id="cN" maxlength="40" placeholder="학급 이름 (예: 6학년 1반)" aria-label="학급 이름"></div>
+        <div class="row"><select id="cB" aria-label="학년군" style="flex:1;height:38px;border:0;border-radius:10px;background:var(--panel);padding:0 8px"><option value="5-6">5~6학년 기준</option><option value="3-4">3~4학년 기준</option><option value="1-2">1~2학년 기준</option></select><button class="btn primary small">코드 만들기</button></div>
+        <p class="say" style="font-size:12px">학급 코드를 알려 주면 학생들이 완성한 뉴스를 이 학급에 올려요.</p></form>
+      <div id="clist"><p class="lead">불러오는 중…</p></div></div>
+      <div id="vlist"></div></div>`;
   $('cF').onsubmit = async e => {
     e.preventDefault();
     try { const j = await post('t/classes', { name: $('cN').value.trim() || '우리 반', band: $('cB').value }); S.cls = j.code; await loadClasses(true); toast(`학급 코드 ${j.code}를 만들었어요.`); drawClasses(); drawVideos(); $('cN').value = ''; }
@@ -161,8 +170,8 @@ async function drawVideos() {
   try {
     const j = await tapi('t/videos?class=' + encodeURIComponent(S.cls)); S.videos = j.videos || [];
     const c = clsOf(S.cls) || {};
-    box.innerHTML = `<div class="lib-head"><h2 class="h-sec">${esc(c.name || '')} 갤러리</h2><span class="muted small">${S.videos.length}편 · 평가 완료 ${S.videos.filter(v => v.eval).length}편</span></div>
-      <div class="tiles three">${S.videos.length ? S.videos.map(v => `<button class="tile" data-ev="${v.id}"><span class="img" style="${v.thumb ? `background-image:url(${v.thumb})` : ''}">${v.thumb ? '' : '<span class="empty-img"><i></i></span>'}${v.dur ? `<span class="dur">${fmt(v.dur)}</span>` : ''}</span>
+    box.innerHTML = `<div class="lib-head" style="margin:0 0 10px"><h2 class="h-sec" style="margin:0">${esc(c.name || '')} 갤러리</h2><span class="muted small">${S.videos.length}편 · 평가 완료 ${S.videos.filter(v => v.eval).length}편</span></div>
+      <div class="tiles three" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${S.videos.length ? S.videos.map(v => `<button class="tile" data-ev="${v.id}"><span class="img" style="${v.thumb ? `background-image:url(${v.thumb})` : ''}">${v.thumb ? '' : '<span class="empty-img"><i></i></span>'}${v.dur ? `<span class="dur">${fmt(v.dur)}</span>` : ''}</span>
         <span class="tx"><span class="eyebrow">${esc(v.team || '모둠')}${v.hidden ? ' · 학생에게 숨김' : ''}</span><span class="headline">${esc(v.title)}</span><span class="meta">${v.eval ? '<span class="tag ok" style="margin:0">평가 완료</span>' : '<span class="tag" style="margin:0">평가 전</span>'} ${dstr(v.created)}</span></span></button>`).join('')
       : '<div class="empty-note"><b>아직 올라온 뉴스가 없어요</b>학생들이 학급 코드로 올리면 여기에 모여요.</div>'}</div>`;
   } catch (e) { box.innerHTML = errBox(e); }
@@ -190,8 +199,8 @@ async function paneEval() {
   pane().innerHTML = '<p class="lead">불러오는 중…</p>';
   try { await loadClasses(); } catch (e) { pane().innerHTML = errBox(e); return; }
   if (!S.classes.length) { pane().innerHTML = '<div class="empty-note"><b>먼저 학급을 만들어 주세요</b>‘학급·갤러리’에서 학급을 만들고 학생들이 뉴스를 올리면 여기서 평가해요.</div>'; return; }
-  pane().innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:16px"><div class="field" style="margin:0"><label>학급</label><select id="eCls">${S.classes.map(c => `<option value="${c.code}" ${c.code === S.cls ? 'selected' : ''}>${esc(c.name)} (${c.code})</option>`).join('')}</select></div>
-    <button class="btn" id="eCsv">평가·평어 CSV 내려받기</button></div><div id="etab"><p class="lead">불러오는 중…</p></div>`;
+  pane().innerHTML = `<div class="tp-bar"><div class="field" style="margin:0"><select id="eCls" aria-label="학급" style="min-height:38px;padding:6px 12px">${S.classes.map(c => `<option value="${c.code}" ${c.code === S.cls ? 'selected' : ''}>${esc(c.name)} (${c.code})</option>`).join('')}</select></div>
+    <p class="lead">‘평가하기’를 누르면 영상을 보며 기준을 고르고 평어를 만들어요.</p><button class="btn small" id="eCsv">CSV 내려받기</button></div><div id="etab"><p class="lead">불러오는 중…</p></div>`;
   $('eCls').onchange = e => { S.cls = e.target.value; drawEvalTable(); };
   $('eCsv').onclick = csv;
   pane().onclick = e => { const b = e.target.closest('[data-ev]'); if (b) openEval(b.dataset.ev); };
@@ -231,7 +240,7 @@ async function openEval(id) {
           <div class="lvs">${[1, 2, 3].map(n => `<button data-k="${c.k}" data-lv="${n}" aria-pressed="${lv[c.k] === n}"><b>${LV[n - 1]}</b>${esc(c.lv[n - 1])}</button>`).join('')}</div></div>`).join('')}
         <p style="margin:14px 0 0">성취수준 <b id="evLv">${levelOf(rub, lv) || '—'}</b></p>
         <div class="field" style="margin-top:10px"><label>선생님 메모 (학생에게 안 보임)</label><input type="text" id="evNote" value="${esc((ev && ev.note) || '')}" maxlength="300"></div>
-        <div class="row" style="justify-content:flex-end"><button class="btn primary" id="evSave">평가 저장</button></div><p class="say" id="evSay"></p></div></div>`, true);
+        <div class="row" style="justify-content:flex-end"><button class="btn primary" id="evSave">평가 저장</button></div><p class="say" id="evSay"></p></div></div>`, 'full');
   const drawMems = () => {
     b.querySelector('#mems').innerHTML = mem.map((m, i) => `<div class="mem" data-i="${i}"><div class="row"><input type="text" data-f="name" value="${esc(m.name)}" placeholder="이름" maxlength="20"><select data-f="role" style="height:40px;border:0;border-radius:10px;padding:0 8px;background:#fff">${roleOpts(m.role)}</select>
       <button class="btn small" data-gen="${i}">평어 만들기</button><button class="btn small ghost" data-mdel="${i}" aria-label="모둠원 빼기">빼기</button></div>

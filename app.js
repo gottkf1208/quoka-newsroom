@@ -185,16 +185,15 @@ async function library() {
   await loadList(); if (cur.view !== 'lib') return;
   let usage = '';
   try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && e.usage) usage = `앱과 영상이 이 기기에서 쓰는 공간 ${(e.usage / 1048576).toFixed(0)}MB`; } } catch (e) {}
-  view.innerHTML = `<div class="wrap">
-    <h2 class="h-sec">우리 반 뉴스룸</h2>
+  view.innerHTML = `<div class="wrap wide">
     <div class="tiles">
       <article class="tile hero"><span class="img" style="background-image:url(assets/hero.jpg)"></span>
         <div class="tx"><span class="eyebrow red">새 뉴스</span><span class="headline">찍고, 꾸미고,<br>한 편으로.</span>
-          <p>대본을 쓰고, 프롬프터를 보며 찍고, 앵커 데스크·속보 자막 같은 뉴스 효과를 얹어 우리 반 뉴스를 완성해요. 영상은 이 기기 안에만 저장돼요.</p>
-          <div class="row" style="margin-top:18px"><button class="btn primary" id="newPj">새 뉴스 만들기</button><button class="btn" id="openFile">작업 파일 불러오기</button><button class="btn ghost" id="install" hidden>앱으로 설치</button></div>
-          <p class="say" id="installHint"></p></div></article>
+          <p>프롬프터를 보며 찍고, 앵커 데스크·속보 자막 같은 뉴스 효과를 얹어 완성해요. 영상은 이 기기 안에만 저장돼요.</p>
+          <ol class="flow">${STEPS.map(([n, t]) => `<li><em>${n}</em>${t}</li>`).join('')}</ol>
+          <div class="row" style="margin-top:14px"><button class="btn primary" id="newPj">새 뉴스 만들기</button><button class="btn" id="openFile">작업 파일 불러오기</button><button class="btn ghost" id="install" hidden>앱으로 설치</button></div>
+          <p class="say" id="installHint" style="margin-top:6px"></p></div></article>
     </div>
-    <ol class="steps">${STEPS.map(([n, t, d]) => `<li><em>${n}</em><b>${t}</b><small>${d}</small></li>`).join('')}</ol>
     <div class="lib-head"><h2 class="h-sec">내 뉴스</h2><span class="muted small">${LIST.length}편${usage ? ' · ' + esc(usage) : ''}</span></div>
     <div class="tiles three">${LIST.length ? LIST.map(pj => { const th = (pj.segs || []).find(s => s.thumb), n = (pj.segs || []).length, shot = (pj.segs || []).filter(s => s.clip).length;
       return `<article class="tile"><button class="tile" style="box-shadow:none;border-radius:0" data-open="${pj.id}"><span class="img" style="${th ? `background-image:url(${th.thumb})` : ''}">${th ? '' : '<span class="empty-img"><i></i></span>'}${totalDur(pj) ? `<span class="dur">${fmt(totalDur(pj))}</span>` : ''}</span>
@@ -216,25 +215,24 @@ async function library() {
 function home() {
   if (!PJ) return go('lib');
   const segs = PJ.segs;
-  view.innerHTML = `<div class="wrap wide">
-    <div class="hero">
-      <div><span class="eyebrow">${today()}</span><h1>우리 반 뉴스를 만들어요</h1>
-        <p class="lead">꼭지(뉴스 한 토막)를 하나씩 만들고, 마지막에 한 편으로 이어 붙여요. 영상은 이 기기 안에만 저장돼요.</p>
-        <div class="field"><label for="pjTitle">뉴스 이름</label><input type="text" id="pjTitle" value="${esc(PJ.title)}" maxlength="30"></div>
-        <div class="field"><label for="pjCrew">만든 사람들 (끝 화면에 나와요)</label><input type="text" id="pjCrew" value="${esc(PJ.crew)}" placeholder="예: 앵커 쿼카, 기자 다람이, 촬영 너구리" maxlength="120"></div>
-      </div>
-      <div class="card"><h2>꼭지 ${segs.length}개</h2>
-        <div class="segs">${segs.length ? segs.map((s, i) => `<div class="seg">
+  view.innerHTML = `<div class="wrap wide proj">
+    <aside class="card proj-side">
+      <span class="eyebrow">${today()}</span>
+      <div class="fields2"><div class="field"><label for="pjTitle">뉴스 이름</label><input type="text" id="pjTitle" value="${esc(PJ.title)}" maxlength="30"></div>
+      <div class="field"><label for="pjCrew">만든 사람들 (끝 화면에 나와요)</label><input type="text" id="pjCrew" value="${esc(PJ.crew)}" placeholder="예: 앵커 쿼카, 기자 다람이" maxlength="120"></div></div>
+      <div class="row" style="justify-content:space-between"><b>꼭지 ${segs.length}개</b><span class="small muted">오프닝 → 소식 → 클로징</span></div>
+      <div class="proj-segs"><div class="segs">${segs.length ? segs.map((s, i) => `<div class="seg">
           <span class="no">${String(i + 1).padStart(2, '0')}</span>
-          <span class="th" style="${s.thumb ? `background-image:url(${s.thumb})` : ''}">${s.dur ? `<span>${fmt(s.dur)}</span>` : ''}</span>
-          <div><b>${esc(s.title)}</b><small>${esc((TPL.find(t => t.id === s.tpl) || {}).ko || '')}${s.clip ? '<span class="tag ok">촬영 완료</span>' : '<span class="tag no">아직 안 찍음</span>'}</small></div>
-          <div class="acts"><button class="btn small" data-up="${i}" aria-label="위로" ${i ? '' : 'disabled'}>↑</button><button class="btn small" data-down="${i}" aria-label="아래로" ${i < segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn small" data-del="${i}">지우기</button><button class="btn small primary" data-edit="${s.id}">만들기</button></div>
-        </div>`).join('') : '<p class="lead" style="margin:0">아직 꼭지가 없어요. 아래에서 첫 꼭지를 골라 보세요. 보통 <b>오프닝 → 소식 두세 개 → 클로징</b> 순서예요.</p>'}</div>
-        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn primary" id="toExport" ${segs.some(s => s.clip) ? '' : 'disabled'}>뉴스 완성하기 →</button></div>
-      </div>
-    </div>
-    <h2 class="h-sec">꼭지 더하기</h2>
-    <div class="tpls">${TPL.map(t => `<button class="tpl" data-tpl="${t.id}"><span class="img" style="background-image:url(${tplImg(t.id)})"></span><span class="tx"><i>${t.kick}</i><b>${t.ko}</b><small>${t.desc}</small></span></button>`).join('')}</div>
+          <span class="th" style="${s.thumb ? `background-image:url(${s.thumb})` : `background-image:url(${tplImg(s.tpl)})`}">${s.dur ? `<span>${fmt(s.dur)}</span>` : ''}</span>
+          <div><b>${esc(s.title)}</b><small>${s.clip ? '<span class="tag ok" style="margin:0">촬영 완료</span>' : '<span class="tag no" style="margin:0">아직 안 찍음</span>'}</small></div>
+          <div class="acts"><button class="btn small" data-up="${i}" aria-label="위로" ${i ? '' : 'disabled'}>↑</button><button class="btn small" data-down="${i}" aria-label="아래로" ${i < segs.length - 1 ? '' : 'disabled'}>↓</button><button class="btn small ghost" data-del="${i}">지우기</button><button class="btn small primary" data-edit="${s.id}">만들기</button></div>
+        </div>`).join('') : '<p class="lead small" style="margin:8px 0">오른쪽에서 첫 꼭지를 골라 보세요.</p>'}</div></div>
+      <button class="btn primary" id="toExport" ${segs.some(s => s.clip) ? '' : 'disabled'}>뉴스 완성하기 →</button>
+    </aside>
+    <section class="proj-main">
+      <h2 class="h-sec">꼭지 더하기</h2>
+      <div class="tpls">${TPL.map(t => `<button class="tpl" data-tpl="${t.id}"><span class="img" style="background-image:url(${tplImg(t.id)})"></span><span class="tx"><i>${t.kick}</i><b>${t.ko}</b><small>${t.desc}</small></span></button>`).join('')}</div>
+    </section>
   </div>`;
   $('pjTitle').addEventListener('input', e => { PJ.title = e.target.value; save(); });
   $('pjCrew').addEventListener('input', e => { PJ.crew = e.target.value; save(); });
@@ -257,8 +255,8 @@ function segView() {
   const T = TPL.find(t => t.id === seg.tpl) || TPL[TPL.length - 1];
   const tabs = [['script', '01', '대본'], ['shoot', '02', '촬영'], ['deco', '03', '꾸미기']];
   view.innerHTML = `<div class="wrap wide">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><p class="lead" style="margin:0">${esc(T.ko)} 꼭지</p>
-      <input type="text" id="segTitle" value="${esc(seg.title)}" maxlength="24" aria-label="꼭지 이름" style="font-size:26px;font-weight:800;letter-spacing:-.02em;border:0;background:none;padding:2px 0;width:100%"></div>
+    <div class="seghead"><div style="flex:1;min-width:220px"><span class="eyebrow">${esc(T.ko)} 꼭지</span>
+      <input type="text" id="segTitle" value="${esc(seg.title)}" maxlength="24" aria-label="꼭지 이름" style="display:block;font-size:22px;font-weight:700;letter-spacing:-.01em;border:0;background:none;padding:0;width:100%"></div>
       <div class="tabs" role="tablist">${tabs.map(([k, n, ko]) => `<button role="tab" data-tab="${k}" aria-selected="${cur.tab === k}"><em>${n}</em>${ko}</button>`).join('')}</div></div>
     <div id="pane"></div></div>`;
   $('segTitle').addEventListener('input', e => { seg.title = e.target.value; save(); });
@@ -607,7 +605,7 @@ function parseCrew(s) {
     return r && w.length > 1 ? { role: r, name: w.slice(1).join(' ') } : { role: '', name: x };
   });
 }
-function openSheet(html, wide) { const sh = $('sheet'); sh.classList.toggle('wide', !!wide); $('sheetBody').innerHTML = html; sh.hidden = false; return $('sheetBody'); }
+function openSheet(html, wide) { const sh = $('sheet'); sh.classList.toggle('wide', !!wide); sh.classList.toggle('full', wide === 'full'); $('sheetBody').innerHTML = html; sh.hidden = false; return $('sheetBody'); }
 function closeSheet() { const sh = $('sheet'); const v = sh.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} v.removeAttribute('src'); v.load(); } sh.hidden = true; $('sheetBody').innerHTML = ''; }
 async function galleryView() {
   const code = lsGet('nr-class');
